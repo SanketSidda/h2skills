@@ -25,7 +25,17 @@ const MOCK_VENDOR = {
       metrics: { views: 420, clicks: 68, redemptions: 24 },
     },
   ],
-  week_plan: [],
+  week_plan: [
+    {
+      id: 'wp-1',
+      day: 'Tue',
+      channel: 'WhatsApp',
+      headline: 'Tue Chai Special',
+      caption: 'Aaj shaam chai pe milte hain!',
+      best_time: '4:00 PM',
+      posted: false,
+    },
+  ],
 }
 
 const MOCK_SUMMARY = {
@@ -48,10 +58,29 @@ describe('MarketMate AI App', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     global.fetch = vi.fn((url) => {
-      if (String(url).includes('/analytics-summary')) {
+      const target = String(url)
+      if (target.includes('/analytics-summary')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve(MOCK_SUMMARY),
+        })
+      }
+      if (target.includes('/api/generate-promo')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              language: 'Hinglish',
+              posts: [
+                {
+                  channel: 'WhatsApp',
+                  headline: 'Aaj Chai & Crumb par khaas offer!',
+                  caption: '2-5 PM Chai Combo — aaj hi aaiye!',
+                  hashtags: ['#LocalLove', '#ChaiTime', '#AajKaOffer'],
+                  best_time: '4:00 PM',
+                },
+              ],
+            }),
         })
       }
       return Promise.resolve({
@@ -68,13 +97,12 @@ describe('MarketMate AI App', () => {
     expect(screen.getByRole('tab', { name: /Create Account/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Try Live Demo/i })).toBeInTheDocument()
 
-    // Toggle to Create Account and verify labeled inputs exist
     fireEvent.click(screen.getByRole('tab', { name: /Create Account/i }))
     expect(screen.getByLabelText(/Your Name/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/Shop Name/i)).toBeInTheDocument()
   })
 
-  it('opens 4-tab shell in Demo Mode and navigates cleanly across all 4 tabs', async () => {
+  it('opens 4-tab shell in Demo Mode, supports Hinglish & WhatsApp share, and navigates cleanly', async () => {
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: /Try Live Demo/i }))
@@ -90,17 +118,37 @@ describe('MarketMate AI App', () => {
     const shopTab = screen.getByRole('button', { name: 'My Shop' })
     expect(shopTab).toHaveAttribute('aria-current', 'page')
 
-    // Tab 2: Switch to Promo
+    // Tab 2: Switch to Promo & test language chips + WhatsApp share
     const promoTab = screen.getByRole('button', { name: 'Promo' })
     fireEvent.click(promoTab)
     expect(promoTab).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByText(/What do you want to promote\?/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Next: Pick Vibe/i }))
 
-    // Tab 3: Switch to Week Plan
+    const hinglishBtn = screen.getByRole('button', { name: 'Hinglish' })
+    expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hindi' })).toBeInTheDocument()
+    fireEvent.click(hinglishBtn)
+    expect(hinglishBtn).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: /Create My Posts/i }))
+    await waitFor(() => {
+      const waLink = screen.getByRole('link', { name: /Share WhatsApp post on WhatsApp/i })
+      expect(waLink).toHaveAttribute(
+        'href',
+        expect.stringContaining('https://wa.me/?text=')
+      )
+    })
+
+    // Tab 3: Switch to Week Plan & verify WhatsApp share on scheduled posts
     const weekTab = screen.getByRole('button', { name: 'Week Plan' })
     fireEvent.click(weekTab)
     expect(weekTab).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('heading', { name: /Weekly Mini-Plan/i })).toBeInTheDocument()
+    const weekWaLink = screen.getByRole('link', { name: /Share Tue WhatsApp post on WhatsApp/i })
+    expect(weekWaLink).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://wa.me/?text=')
+    )
 
     // Tab 4: Switch to Results
     const resultsTab = screen.getByRole('button', { name: 'Results' })

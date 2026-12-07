@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, Check, Clock, Copy, Sparkles, Trash2 } from 'lucide-react'
+import { Calendar, Check, Clock, Copy, MessageCircle, Sparkles, Trash2 } from 'lucide-react'
 import { apiFetch } from '../api'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -220,39 +220,53 @@ export default function WeekPlan({ vendor, token, onVendorUpdated, showToast }) 
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-stone-100">
-                <button
-                  type="button"
-                  aria-label={`Copy ${post.day} ${post.channel} post`}
-                  onClick={() => handleCopy(post)}
-                  className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
-                >
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                  Copy
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={Boolean(post.posted)}
-                  disabled={busyPostId === post.id}
-                  onClick={() => handleTogglePosted(post)}
-                  className={`min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
-                    post.posted
-                      ? 'border-emerald-600 bg-emerald-100 text-emerald-800'
-                      : 'border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800'
-                  }`}
-                >
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  {post.posted ? 'Posted ✓' : 'Mark Posted'}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remove ${post.day} ${post.channel} post`}
-                  disabled={busyPostId === post.id}
-                  onClick={() => handleRemovePost(post.id)}
-                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-400 hover:text-red-600 hover:border-red-200 transition"
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
+              <div className="space-y-2 pt-2 border-t border-stone-100">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    aria-label={`Copy ${post.day} ${post.channel} post`}
+                    onClick={() => handleCopy(post)}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
+                  >
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    Copy
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(post.caption || '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Share ${post.day} ${post.channel} post on WhatsApp`}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                    Share on WhatsApp
+                  </a>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(post.posted)}
+                    disabled={busyPostId === post.id}
+                    onClick={() => handleTogglePosted(post)}
+                    className={`min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
+                      post.posted
+                        ? 'border-emerald-600 bg-emerald-100 text-emerald-800'
+                        : 'border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    {post.posted ? 'Posted ✓' : 'Mark Posted'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${post.day} ${post.channel} post`}
+                    disabled={busyPostId === post.id}
+                    onClick={() => handleRemovePost(post.id)}
+                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-400 hover:text-red-600 hover:border-red-200 transition"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

@@ -188,6 +188,7 @@ def health():
     return jsonify(
         {
             "status": "ok",
+            "version": "2.0.0",
             "storage": stats["storage"],
             "collections": stats["collections"],
             "ai_configured": genai_client is not None,
@@ -398,6 +399,9 @@ def generate_promo():
     vendor_id = data.get("vendor_id", "chai-and-crumb")
     offer = data.get("offer", "Afternoon special combo")
     tone = data.get("tone", "Warm & Cozy")
+    language = (data.get("language") or "English").strip()
+    if language not in ("English", "Hinglish", "Hindi"):
+        language = "English"
     channels = data.get("channels") or [data.get("channel", "WhatsApp")]
     if isinstance(channels, str):
         channels = [channels]
@@ -414,10 +418,16 @@ def generate_promo():
         else "Keep each caption friendly, clear, and 2-3 short sentences max. "
     )
 
+    language_instruction = {
+        "English": "Write in natural, warm English.",
+        "Hinglish": "Write in conversational Hinglish (natural mix of Hindi and English written in Latin script, e.g. 'Aaj shaam chai pe milte hain!').",
+        "Hindi": "Write in warm, everyday Hindi using Devanagari script (e.g. 'आज शाम हमारे कैफ़े पर आइए!').",
+    }[language]
+
     prompt = (
         f"Write {len(channels)} ready-to-share local promo post(s), one for each channel: {', '.join(channels)}.\n"
         f"Shop: {vendor.get('name', 'Local Shop')} in {vendor.get('neighborhood', 'your area')}.\n"
-        f"Offer: {offer}\nTone: {tone}\n{length_instruction}\n"
+        f"Offer: {offer}\nTone: {tone}\nLanguage: {language}. {language_instruction}\n{length_instruction}\n"
         f"Return JSON with key 'posts': a list of {len(channels)} objects, each with "
         f"'channel' (matching the channel), 'headline', 'caption', 'hashtags' (list of 3 strings), and 'best_time'."
     )
@@ -437,6 +447,26 @@ def generate_promo():
                     "best_time": "Today at 3:30 PM",
                 }
             )
+        elif language == "Hinglish":
+            fallback_posts.append(
+                {
+                    "channel": ch,
+                    "headline": f"Aaj {shop_name} par khaas offer!",
+                    "caption": f"{offer} — aaj hi {area} aaiye aur garma-garam treat enjoy kijiye!",
+                    "hashtags": ["#LocalLove", "#DesiVibes", "#AajKaOffer"],
+                    "best_time": "Today at 4:00 PM",
+                }
+            )
+        elif language == "Hindi":
+            fallback_posts.append(
+                {
+                    "channel": ch,
+                    "headline": f"{shop_name} में आज का खास ऑफर!",
+                    "caption": f"{offer} — आज ही {area} आइए और ताज़ा स्वाद का आनंद लीजिए!",
+                    "hashtags": ["#लोकलसपोर्ट", "#आजकाऑफर", "#ताज़ास्वाद"],
+                    "best_time": "Today at 4:00 PM",
+                }
+            )
         else:
             fallback_posts.append(
                 {
@@ -453,6 +483,7 @@ def generate_promo():
             )
 
     result = call_gemini_json(prompt, {"posts": fallback_posts})
+    result["language"] = language
     db.log_promo_history(
         vendor_id=vendor_id,
         offer=offer,

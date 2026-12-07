@@ -5,6 +5,7 @@ import {
   BookmarkPlus,
   Clock,
   Copy,
+  MessageCircle,
   Scissors,
   Sparkles,
   Users,
@@ -18,6 +19,7 @@ const STEPS = [
 ]
 
 const TONES = ['Warm & Cozy', 'Fun & Punny', 'Short & Punchy']
+const LANGUAGES = ['English', 'Hinglish', 'Hindi']
 const CHANNELS = ['WhatsApp', 'Instagram', 'Google Maps']
 
 export default function PromoFlow({
@@ -39,6 +41,7 @@ export default function PromoFlow({
 
   // Step 2 state
   const [tone, setTone] = useState('Warm & Cozy')
+  const [language, setLanguage] = useState('English')
   const [selectedChannels, setSelectedChannels] = useState(['WhatsApp', 'Instagram'])
 
   // Step 3 state
@@ -54,6 +57,7 @@ export default function PromoFlow({
     setOfferText('')
     setSuggestions([])
     setPosts([])
+    setLanguage('English')
     setStep(1)
   }, [vendor?.id])
 
@@ -114,6 +118,7 @@ export default function PromoFlow({
             vendor_id: vendor.id,
             offer: offerText.trim() || `${activeItemName} — special neighborhood deal today`,
             tone,
+            language,
             channels: selectedChannels,
           }),
         },
@@ -143,6 +148,7 @@ export default function PromoFlow({
             vendor_id: vendor.id,
             offer: offerText.trim() || activeItemName,
             tone,
+            language,
             channels: [post.channel || 'WhatsApp'],
             shorter: true,
             caption: post.caption,
@@ -420,6 +426,32 @@ export default function PromoFlow({
 
             <div className="pt-2 border-t border-stone-100">
               <h2 className="text-base font-bold text-stone-900">
+                Which language works best?
+              </h2>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Pick the language your neighborhood customers read most.
+              </p>
+              <div role="group" aria-label="Post language" className="flex flex-wrap gap-2 mt-3">
+                {LANGUAGES.map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    aria-pressed={language === lang}
+                    onClick={() => setLanguage(lang)}
+                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+                      language === lang
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                        : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-stone-100">
+              <h2 className="text-base font-bold text-stone-900">
                 Where will you post it?
               </h2>
               <p className="text-xs text-stone-500 mt-0.5">
@@ -536,7 +568,7 @@ export default function PromoFlow({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100">
                   <button
                     type="button"
                     aria-label={`Copy ${post.channel || 'promo'} post`}
@@ -546,6 +578,16 @@ export default function PromoFlow({
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     Copy
                   </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(post.caption || '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Share ${post.channel || 'promo'} post on WhatsApp`}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                    Share on WhatsApp
+                  </a>
                   <button
                     type="button"
                     aria-label={`Save ${post.channel || 'promo'} post to Week Plan`}
@@ -554,7 +596,7 @@ export default function PromoFlow({
                     className="min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition disabled:opacity-60"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                    {savingIdx === idx ? 'Saving...' : 'Save'}
+                    {savingIdx === idx ? 'Saving...' : 'Save to Plan'}
                   </button>
                   <button
                     type="button"

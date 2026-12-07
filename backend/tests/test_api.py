@@ -51,6 +51,7 @@ def test_health_endpoint(client):
     assert res.status_code == 200
     data = res.get_json()
     assert data["status"] == "ok"
+    assert data["version"] == "2.0.0"
     assert data["storage"] == "local-json"
     assert data["collections"]["vendors"] == 2
     assert data["collections"]["products"] == 6
@@ -181,7 +182,7 @@ def test_ai_offer_promo_week_plan_and_analytics_flows(client):
     assert sug.status_code == 200
     assert len(sug.get_json()["suggestions"]) == 3
 
-    # 2. Generate Promo & check Promo History logging
+    # 2. Generate Promo (including Hinglish & Hindi languages) & check Promo History logging
     gen = client.post(
         "/api/generate-promo",
         headers=headers,
@@ -189,15 +190,33 @@ def test_ai_offer_promo_week_plan_and_analytics_flows(client):
             "vendor_id": vid,
             "offer": "2-5 PM Chai Combo ₹99",
             "tone": "Warm & Cozy",
+            "language": "Hinglish",
             "channels": ["WhatsApp", "Instagram"],
         },
     )
     assert gen.status_code == 200
-    assert len(gen.get_json()["posts"]) == 2
+    gen_data = gen.get_json()
+    assert gen_data["language"] == "Hinglish"
+    assert len(gen_data["posts"]) == 2
+    assert "aaiye" in gen_data["posts"][0]["caption"].lower()
+
+    gen_hi = client.post(
+        "/api/generate-promo",
+        headers=headers,
+        json={
+            "vendor_id": vid,
+            "offer": "चाय कॉम्बो ₹99",
+            "tone": "Warm & Cozy",
+            "language": "Hindi",
+            "channels": ["WhatsApp"],
+        },
+    )
+    assert gen_hi.status_code == 200
+    assert gen_hi.get_json()["language"] == "Hindi"
 
     hist = client.get(f"/api/vendors/{vid}/promo-history", headers=headers)
     assert hist.status_code == 200
-    assert len(hist.get_json()["promo_history"]) == 1
+    assert len(hist.get_json()["promo_history"]) == 2
 
     # 3. Generate Week Plan + toggle Posted + delete item
     wp = client.post(

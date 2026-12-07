@@ -2,6 +2,12 @@
 
 > **A mobile-first, jargon-free AI marketing co-pilot built for neighborhood shops, cafés, restaurants, and home-based businesses.**
 
+## What's New in v2.0
+
+- **1-Tap WhatsApp Share:** Every generated promo card in **Promo** and **Week Plan** now includes a **Share on WhatsApp** button (`wa.me/?text=...`) right next to Copy.
+- **English / Hinglish / Hindi Toggle:** Vendors can pick `English`, `Hinglish`, or `Hindi` in Step 2 of Flow A so Gemini crafts neighborhood-ready captions in the language their customers read most.
+- **Versioned Health Check & Release:** Bumped to `v2.0.0` across `GET /api/health` and `frontend/package.json`.
+
 ---
 
 ## 1. Problem Statement & Objective
