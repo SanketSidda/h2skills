@@ -1,0 +1,18 @@
+# Secrets & credentials
+backend/.env
+backend/firebase-service-account.json
+
+# Python virtual environment & cache
+backend/.venv/
+**/__pycache__/
+
+# Local database file
+backend/vendors_db.json
+
+# Frontend dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# OS & logs
+.DS_Store
+*.log
