@@ -1,7 +1,8 @@
 """Database service supporting Firebase Firestore with automatic local JSON fallback.
 
 Collections / Tables:
-- vendors: shop profile (id, name, owner, category, neighborhood, hours, primary_goal, preferred_channels, created_at)
+- users: registered vendor accounts (id, name, email, password_hash, vendor_id, created_at)
+- vendors: shop profile (id, name, owner, category, neighborhood, hours, primary_goal, preferred_channels, is_demo, created_at)
 - products: linked by vendor_id (id, vendor_id, name, price, description)
 - week_plan: scheduled & saved promo posts linked by vendor_id (id, vendor_id, day, channel, headline, caption, best_time, posted)
 - analytics: channel & campaign metrics linked by vendor_id (id, vendor_id, title, channel, offer, status, metrics)
@@ -22,7 +23,7 @@ VENDORS_DB_PATH = (
     if os.getenv("VERCEL")
     else os.path.join(os.path.dirname(__file__), "vendors_db.json")
 )
-COLLECTIONS = ("vendors", "products", "week_plan", "analytics", "promo_history")
+COLLECTIONS = ("users", "vendors", "products", "week_plan", "analytics", "promo_history")
 
 
 def _now_iso():
@@ -30,7 +31,7 @@ def _now_iso():
 
 
 def _build_seeded_collections():
-    """Normalize seed_data.py into the 5 structured collections."""
+    """Normalize seed_data.py into the structured collections."""
     seeded = get_initial_vendors()
     db = {name: {} for name in COLLECTIONS}
 
@@ -44,6 +45,7 @@ def _build_seeded_collections():
             "hours": v.get("hours", ""),
             "primary_goal": v.get("primary_goal", ""),
             "preferred_channels": v.get("preferred_channels", ["WhatsApp", "Instagram"]),
+            "is_demo": True,
             "created_at": _now_iso(),
         }
         for p in v.get("products", []):
@@ -116,8 +118,15 @@ class DatabaseService:
             try:
                 with open(VENDORS_DB_PATH, "r", encoding="utf-8") as fh:
                     loaded = json.load(fh)
-                if isinstance(loaded, dict) and all(k in loaded for k in COLLECTIONS):
+                if isinstance(loaded, dict) and "vendors" in loaded:
+                    for col in COLLECTIONS:
+                        loaded.setdefault(col, {})
+                    # Ensure seeded demo vendors keep is_demo=True
+                    for demo_id in ("chai-and-crumb", "oven-and-oat"):
+                        if demo_id in loaded["vendors"]:
+                            loaded["vendors"][demo_id]["is_demo"] = True
                     self.local_db = loaded
+                    self._persist_local_json()
                     return
             except Exception as exc:
                 print(f"[DB] Failed reading vendors_db.json ({exc}); re-seeding.")
@@ -181,12 +190,100 @@ class DatabaseService:
             "collections": {name: self._count_collection(name) for name in COLLECTIONS},
         }
 
-    def list_vendors(self):
+    def list_vendors(self, demo_only=False):
         if self.firestore_db is not None:
             profiles = [d.to_dict() for d in self.firestore_db.collection("vendors").stream()]
         else:
             profiles = list(self.local_db["vendors"].values())
+        if demo_only:
+            profiles = [
+                p for p in profiles
+                if p.get("is_demo") or p.get("id") in ("chai-and-crumb", "oven-and-oat")
+            ]
         return [self.get_vendor_full(p["id"]) for p in profiles]
+
+    # ------------------------------------------------------------------
+    # Users & Multi-Tenant Onboarding
+    # ------------------------------------------------------------------
+    @staticmethod
+    def sanitize_user(user_doc):
+        if not user_doc:
+            return None
+        return {k: v for k, v in user_doc.items() if k != "password_hash"}
+
+    def get_user_by_email(self, email):
+        clean_email = (email or "").strip().lower()
+        if not clean_email:
+            return None
+        if self.firestore_db is not None:
+            docs = (
+                self.firestore_db.collection("users")
+                .where("email", "==", clean_email)
+                .limit(1)
+                .stream()
+            )
+            for doc in docs:
+                return doc.to_dict()
+            return None
+        for u in self.local_db["users"].values():
+            if u.get("email", "").lower() == clean_email:
+                return u
+        return None
+
+    def get_user_by_id(self, user_id):
+        return self._get_doc("users", user_id)
+
+    def create_user_with_vendor(
+        self, name, email, password_hash, shop_name, category, neighborhood
+    ):
+        clean_email = email.strip().lower()
+        user_id = f"usr-{uuid.uuid4().hex[:8]}"
+        vendor = self.create_vendor(
+            {
+                "name": shop_name or f"{name.strip()}'s Shop",
+                "owner": name.strip(),
+                "category": category or "Neighborhood Shop",
+                "neighborhood": neighborhood or "Local Area",
+                "hours": "9:00 AM – 8:30 PM",
+                "is_demo": False,
+            }
+        )
+        vid = vendor["id"]
+
+        # Starter analytics so the Results tab & matplotlib chart render cleanly
+        starter_campaigns = [
+            {
+                "id": f"camp-{uuid.uuid4().hex[:6]}",
+                "vendor_id": vid,
+                "title": "Welcome Neighborhood Promo",
+                "channel": "WhatsApp",
+                "offer": "15% off first visit this week",
+                "status": "Active",
+                "metrics": {"views": 180, "clicks": 32, "redemptions": 11},
+            },
+            {
+                "id": f"camp-{uuid.uuid4().hex[:6]}",
+                "vendor_id": vid,
+                "title": "Weekend Local Spotlight",
+                "channel": "Instagram",
+                "offer": "Free add-on on weekend orders",
+                "status": "Active",
+                "metrics": {"views": 240, "clicks": 21, "redemptions": 6},
+            },
+        ]
+        for camp in starter_campaigns:
+            self._set_doc("analytics", camp["id"], camp)
+
+        user_doc = {
+            "id": user_id,
+            "name": name.strip(),
+            "email": clean_email,
+            "password_hash": password_hash,
+            "vendor_id": vid,
+            "created_at": _now_iso(),
+        }
+        self._set_doc("users", user_id, user_doc)
+        return self.sanitize_user(user_doc), self.get_vendor_full(vid)
 
     def get_vendor_full(self, vendor_id):
         profile = self._get_doc("vendors", vendor_id)
@@ -214,6 +311,7 @@ class DatabaseService:
             "hours": (payload.get("hours") or "9:00 AM – 8:00 PM").strip(),
             "primary_goal": (payload.get("primary_goal") or "Bring in more neighborhood regulars").strip(),
             "preferred_channels": payload.get("preferred_channels") or ["WhatsApp", "Instagram"],
+            "is_demo": bool(payload.get("is_demo", False)),
             "created_at": _now_iso(),
         }
         self._set_doc("vendors", vendor_id, profile)

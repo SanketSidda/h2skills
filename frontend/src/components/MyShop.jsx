@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Check, Pencil, Plus, Store, Trash2, X } from 'lucide-react'
+import { apiFetch } from '../api'
 
-export default function MyShop({ vendor, onVendorUpdated, onVendorCreated, showToast }) {
+export default function MyShop({
+  vendor,
+  token,
+  allowNewShop = true,
+  onVendorUpdated,
+  onVendorCreated,
+  showToast,
+}) {
   const [profileForm, setProfileForm] = useState({
     name: '',
     category: '',
@@ -44,11 +52,15 @@ export default function MyShop({ vendor, onVendorUpdated, onVendorCreated, showT
   }, [vendor])
 
   async function saveVendorPatch(patch, toastMsg) {
-    const res = await fetch(`/api/vendors/${vendor.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    })
+    const res = await apiFetch(
+      `/api/vendors/${vendor.id}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      },
+      token
+    )
     if (!res.ok) throw new Error('Failed to save changes')
     const updated = await res.json()
     onVendorUpdated(updated)
@@ -159,7 +171,7 @@ export default function MyShop({ vendor, onVendorUpdated, onVendorCreated, showT
 
   return (
     <div className="space-y-5">
-      {/* Header Row with "+ New Shop" Toggle */}
+      {/* Header Row with "+ New Shop" Toggle (Demo Mode only) */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-stone-900">My Shop</h1>
@@ -167,14 +179,16 @@ export default function MyShop({ vendor, onVendorUpdated, onVendorCreated, showT
             Keep your shop info & items up to date
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowNewShop((prev) => !prev)}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-50 shadow-sm transition"
-        >
-          {showNewShop ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-emerald-600" />}
-          {showNewShop ? 'Cancel' : '+ New Shop'}
-        </button>
+        {allowNewShop && (
+          <button
+            type="button"
+            onClick={() => setShowNewShop((prev) => !prev)}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-50 shadow-sm transition"
+          >
+            {showNewShop ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-emerald-600" />}
+            {showNewShop ? 'Cancel' : '+ New Shop'}
+          </button>
+        )}
       </div>
 
       {/* Create New Shop Card */}

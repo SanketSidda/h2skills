@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Calendar, Check, Clock, Copy, Sparkles, Trash2 } from 'lucide-react'
+import { apiFetch } from '../api'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-export default function WeekPlan({ vendor, onVendorUpdated, showToast }) {
+export default function WeekPlan({ vendor, token, onVendorUpdated, showToast }) {
   const [selectedDays, setSelectedDays] = useState(['Tue', 'Thu', 'Sat'])
   const [generating, setGenerating] = useState(false)
   const [busyPostId, setBusyPostId] = useState(null)
@@ -25,11 +26,15 @@ export default function WeekPlan({ vendor, onVendorUpdated, showToast }) {
   async function handleGenerateWeek() {
     setGenerating(true)
     try {
-      const res = await fetch(`/api/vendors/${vendor.id}/generate-week-plan`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ days: selectedDays }),
-      })
+      const res = await apiFetch(
+        `/api/vendors/${vendor.id}/generate-week-plan`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days: selectedDays }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Could not generate week plan')
       const data = await res.json()
       onVendorUpdated({ ...vendor, week_plan: data.week_plan || [] })
@@ -44,13 +49,14 @@ export default function WeekPlan({ vendor, onVendorUpdated, showToast }) {
   async function handleTogglePosted(post) {
     setBusyPostId(post.id)
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `/api/vendors/${vendor.id}/week-plan/${post.id}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ posted: !post.posted }),
-        }
+        },
+        token
       )
       if (!res.ok) throw new Error('Failed to update')
       const data = await res.json()
@@ -66,9 +72,10 @@ export default function WeekPlan({ vendor, onVendorUpdated, showToast }) {
   async function handleRemovePost(postId) {
     setBusyPostId(postId)
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `/api/vendors/${vendor.id}/week-plan/${postId}`,
-        { method: 'DELETE' }
+        { method: 'DELETE' },
+        token
       )
       if (!res.ok) throw new Error('Failed to remove')
       const data = await res.json()

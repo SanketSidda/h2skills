@@ -8,8 +8,9 @@ import {
   Ticket,
   Users,
 } from 'lucide-react'
+import { apiFetch } from '../api'
 
-export default function ResultsDashboard({ vendor, onUseIdea, showToast }) {
+export default function ResultsDashboard({ vendor, token, onUseIdea, showToast }) {
   const campaigns = vendor?.campaigns || []
   const [viewMode, setViewMode] = useState('analytics')
   const [selectedIdx, setSelectedIdx] = useState(0)
@@ -24,7 +25,7 @@ export default function ResultsDashboard({ vendor, onUseIdea, showToast }) {
     setLoadingSummary(true)
 
     let cancelled = false
-    fetch(`/api/vendors/${vendor.id}/analytics-summary`)
+    apiFetch(`/api/vendors/${vendor.id}/analytics-summary`, {}, token)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setSummary(data)
@@ -50,14 +51,18 @@ export default function ResultsDashboard({ vendor, onUseIdea, showToast }) {
   async function handleSuggestImprovements() {
     setLoadingTips(true)
     try {
-      const res = await fetch('/api/improve-campaign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          vendor_id: vendor.id,
-          campaign: activeCampaign,
-        }),
-      })
+      const res = await apiFetch(
+        '/api/improve-campaign',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vendor_id: vendor.id,
+            campaign: activeCampaign,
+          }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Could not get AI tips')
       const data = await res.json()
       setTips(data.tips || [])
@@ -168,7 +173,9 @@ export default function ResultsDashboard({ vendor, onUseIdea, showToast }) {
               </span>
             </div>
             <img
-              src={`/api/vendors/${vendor.id}/analytics-chart.png?v=${vendor.campaigns?.length || 0}`}
+              src={`/api/vendors/${vendor.id}/analytics-chart.png?v=${vendor.campaigns?.length || 0}${
+                token ? `&token=${encodeURIComponent(token)}` : ''
+              }`}
               alt={`${vendor.name} channel analytics chart`}
               className="w-full h-auto rounded-xl border border-stone-100 bg-stone-50"
             />

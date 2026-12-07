@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Store, Sparkles, Calendar, BarChart3, CheckCircle2 } from 'lucide-react'
+import {
+  Store,
+  Sparkles,
+  Calendar,
+  BarChart3,
+  CheckCircle2,
+  LogOut,
+  LogIn,
+} from 'lucide-react'
+import AuthScreen from './components/AuthScreen'
 import MyShop from './components/MyShop'
 import PromoFlow from './components/PromoFlow'
 import WeekPlan from './components/WeekPlan'
 import ResultsDashboard from './components/ResultsDashboard'
+import { apiFetch } from './api'
+
+const TOKEN_KEY = 'marketmate_token'
 
 const INITIAL_DEMO_VENDORS = [
   { id: 'chai-and-crumb', label: 'Chai & Crumb' },
@@ -18,10 +30,17 @@ const TABS = [
 ]
 
 export default function App() {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '')
+  const [user, setUser] = useState(null)
+  const [demoMode, setDemoMode] = useState(false)
+  const [authChecking, setAuthChecking] = useState(() =>
+    Boolean(localStorage.getItem(TOKEN_KEY))
+  )
+
   const [vendorChoices, setVendorChoices] = useState(INITIAL_DEMO_VENDORS)
   const [selectedVendorId, setSelectedVendorId] = useState('chai-and-crumb')
   const [vendor, setVendor] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState('shop')
   const [toast, setToast] = useState('')
@@ -33,7 +52,46 @@ export default function App() {
     window.__localPromoToastTimer = window.setTimeout(() => setToast(''), 2200)
   }, [])
 
+  // Restore logged-in session from localStorage
   useEffect(() => {
+    if (!token) {
+      setAuthChecking(false)
+      return
+    }
+    let cancelled = false
+    setAuthChecking(true)
+    apiFetch('/api/auth/me', {}, token)
+      .then((res) => {
+        if (!res.ok) throw new Error('Session expired')
+        return res.json()
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setUser(data.user)
+          setVendor(data.vendor)
+          setDemoMode(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          localStorage.removeItem(TOKEN_KEY)
+          setToken('')
+          setUser(null)
+          setVendor(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecking(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  // Load demo vendor when in Demo Mode
+  useEffect(() => {
+    if (!demoMode || user) return
     let cancelled = false
     setLoading(true)
     setError('')
@@ -56,13 +114,41 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [selectedVendorId])
+  }, [demoMode, user, selectedVendorId])
+
+  function handleAuthSuccess(data) {
+    localStorage.setItem(TOKEN_KEY, data.token)
+    setToken(data.token)
+    setUser(data.user)
+    setVendor(data.vendor)
+    setDemoMode(false)
+    setActiveTab('shop')
+    showToast(`Welcome, ${data.user.name}!`)
+  }
+
+  function handleEnterDemo() {
+    setDemoMode(true)
+    setSelectedVendorId('chai-and-crumb')
+    setActiveTab('shop')
+  }
+
+  function handleLogout() {
+    localStorage.removeItem(TOKEN_KEY)
+    setToken('')
+    setUser(null)
+    setVendor(null)
+    setDemoMode(false)
+    setActiveTab('shop')
+    showToast('Signed out')
+  }
 
   function handleVendorUpdated(updated) {
     setVendor(updated)
-    setVendorChoices((prev) =>
-      prev.map((v) => (v.id === updated.id ? { ...v, label: updated.name } : v))
-    )
+    if (demoMode) {
+      setVendorChoices((prev) =>
+        prev.map((v) => (v.id === updated.id ? { ...v, label: updated.name } : v))
+      )
+    }
   }
 
   function handleVendorCreated(created) {
@@ -79,6 +165,26 @@ export default function App() {
 
   const clearPrefill = useCallback(() => setPrefillOffer(''), [])
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm animate-pulse space-y-3">
+          <div className="h-5 w-1/2 bg-stone-200 rounded mx-auto" />
+          <div className="h-10 w-full bg-stone-100 rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!user && !demoMode) {
+    return (
+      <AuthScreen
+        onAuthSuccess={handleAuthSuccess}
+        onEnterDemo={handleEnterDemo}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-stone-50 flex justify-center">
       <div className="w-full max-w-md min-h-screen bg-stone-50 flex flex-col relative">
@@ -90,39 +196,70 @@ export default function App() {
           </div>
         )}
 
-        {/* Top Header + Instant Demo Switcher */}
+        {/* Top Header */}
         <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-stone-200/80 px-4 pt-4 pb-3">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-base font-bold tracking-tight text-stone-900">
-              LocalPromo
-            </span>
-            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
-              3-Step Helper
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-base font-bold tracking-tight text-stone-900">
+                MarketMate AI
+              </span>
+              {user ? (
+                <p className="text-xs font-medium text-emerald-700 truncate">
+                  Welcome, {user.name}
+                </p>
+              ) : (
+                <p className="text-[11px] font-medium text-stone-500">
+                  Live Demo Mode
+                </p>
+              )}
+            </div>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 shrink-0 transition"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Log Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDemoMode(false)}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 shrink-0 transition"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign In
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl overflow-x-auto">
-            <span className="text-xs font-medium text-stone-500 pl-2 pr-1 shrink-0">
-              Demo:
-            </span>
-            {vendorChoices.map((item) => {
-              const isSelected = item.id === selectedVendorId
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedVendorId(item.id)}
-                  className={`flex-1 min-h-[36px] py-1.5 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
-                    isSelected
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
+          {/* Demo Switcher (only shown in Demo Mode) */}
+          {!user && demoMode && (
+            <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl overflow-x-auto mt-2.5">
+              <span className="text-xs font-medium text-stone-500 pl-2 pr-1 shrink-0">
+                Demo:
+              </span>
+              {vendorChoices.map((item) => {
+                const isSelected = item.id === selectedVendorId
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedVendorId(item.id)}
+                    className={`flex-1 min-h-[36px] py-1.5 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                      isSelected
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </header>
 
         {/* Main Content Area */}
@@ -146,6 +283,8 @@ export default function App() {
               {activeTab === 'shop' && (
                 <MyShop
                   vendor={vendor}
+                  token={token}
+                  allowNewShop={!user}
                   onVendorUpdated={handleVendorUpdated}
                   onVendorCreated={handleVendorCreated}
                   showToast={showToast}
@@ -155,6 +294,7 @@ export default function App() {
               {activeTab === 'promo' && (
                 <PromoFlow
                   vendor={vendor}
+                  token={token}
                   prefillOffer={prefillOffer}
                   onClearPrefill={clearPrefill}
                   onVendorUpdated={handleVendorUpdated}
@@ -165,6 +305,7 @@ export default function App() {
               {activeTab === 'week' && (
                 <WeekPlan
                   vendor={vendor}
+                  token={token}
                   onVendorUpdated={handleVendorUpdated}
                   showToast={showToast}
                 />
@@ -173,6 +314,7 @@ export default function App() {
               {activeTab === 'results' && (
                 <ResultsDashboard
                   vendor={vendor}
+                  token={token}
                   onUseIdea={handleUseIdea}
                   showToast={showToast}
                 />

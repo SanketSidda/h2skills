@@ -9,6 +9,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
+import { apiFetch } from '../api'
 
 const STEPS = [
   { id: 1, label: '1. Offer' },
@@ -21,6 +22,7 @@ const CHANNELS = ['WhatsApp', 'Instagram', 'Google Maps']
 
 export default function PromoFlow({
   vendor,
+  token,
   prefillOffer,
   onClearPrefill,
   onVendorUpdated,
@@ -68,14 +70,18 @@ export default function PromoFlow({
   async function handleSuggestOffer() {
     setLoadingSuggestions(true)
     try {
-      const res = await fetch('/api/suggest-offer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          vendor_id: vendor.id,
-          product_name: activeItemName,
-        }),
-      })
+      const res = await apiFetch(
+        '/api/suggest-offer',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vendor_id: vendor.id,
+            product_name: activeItemName,
+          }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Could not load suggestions')
       const data = await res.json()
       setSuggestions(data.suggestions || [])
@@ -99,16 +105,20 @@ export default function PromoFlow({
     setStep(3)
     setLoadingPosts(true)
     try {
-      const res = await fetch('/api/generate-promo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          vendor_id: vendor.id,
-          offer: offerText.trim() || `${activeItemName} — special neighborhood deal today`,
-          tone,
-          channels: selectedChannels,
-        }),
-      })
+      const res = await apiFetch(
+        '/api/generate-promo',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vendor_id: vendor.id,
+            offer: offerText.trim() || `${activeItemName} — special neighborhood deal today`,
+            tone,
+            channels: selectedChannels,
+          }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Could not generate posts')
       const data = await res.json()
       setPosts(data.posts || [])
@@ -124,18 +134,22 @@ export default function PromoFlow({
     if (!post) return
     setShorteningIdx(idx)
     try {
-      const res = await fetch('/api/generate-promo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          vendor_id: vendor.id,
-          offer: offerText.trim() || activeItemName,
-          tone,
-          channels: [post.channel || 'WhatsApp'],
-          shorter: true,
-          caption: post.caption,
-        }),
-      })
+      const res = await apiFetch(
+        '/api/generate-promo',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vendor_id: vendor.id,
+            offer: offerText.trim() || activeItemName,
+            tone,
+            channels: [post.channel || 'WhatsApp'],
+            shorter: true,
+            caption: post.caption,
+          }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Failed to shorten')
       const data = await res.json()
       const shortened = data.posts?.[0]
@@ -155,17 +169,21 @@ export default function PromoFlow({
     if (!post) return
     setSavingIdx(idx)
     try {
-      const res = await fetch(`/api/vendors/${vendor.id}/week-plan`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          day: 'Thu',
-          channel: post.channel || 'WhatsApp',
-          headline: post.headline,
-          caption: post.caption,
-          best_time: post.best_time || '3:30 PM',
-        }),
-      })
+      const res = await apiFetch(
+        `/api/vendors/${vendor.id}/week-plan`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            day: 'Thu',
+            channel: post.channel || 'WhatsApp',
+            headline: post.headline,
+            caption: post.caption,
+            best_time: post.best_time || '3:30 PM',
+          }),
+        },
+        token
+      )
       if (!res.ok) throw new Error('Failed to save')
       const savedEntry = await res.json()
       onVendorUpdated({
