@@ -202,39 +202,63 @@ export default function MyShop({
             Create a Brand-New Shop
           </div>
           <div className="space-y-2.5">
-            <input
-              type="text"
-              required
-              placeholder="Shop name (e.g. Bloom & Brew)"
-              value={newShopForm.name}
-              onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
-              className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label htmlFor="new-shop-name" className="block text-xs font-medium text-stone-700 mb-1">
+                New Shop Name
+              </label>
               <input
+                id="new-shop-name"
                 type="text"
-                placeholder="Type (e.g. Florist)"
-                value={newShopForm.category}
-                onChange={(e) => setNewShopForm({ ...newShopForm, category: e.target.value })}
-                className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <input
-                type="text"
-                placeholder="Area (e.g. Bandra West)"
-                value={newShopForm.neighborhood}
-                onChange={(e) =>
-                  setNewShopForm({ ...newShopForm, neighborhood: e.target.value })
-                }
+                required
+                placeholder="Shop name (e.g. Bloom & Brew)"
+                value={newShopForm.name}
+                onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
                 className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
-            <input
-              type="text"
-              placeholder="Hours (e.g. 9:00 AM – 8:00 PM)"
-              value={newShopForm.hours}
-              onChange={(e) => setNewShopForm({ ...newShopForm, hours: e.target.value })}
-              className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="new-shop-category" className="block text-xs font-medium text-stone-700 mb-1">
+                  Shop Type
+                </label>
+                <input
+                  id="new-shop-category"
+                  type="text"
+                  placeholder="Type (e.g. Florist)"
+                  value={newShopForm.category}
+                  onChange={(e) => setNewShopForm({ ...newShopForm, category: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="new-shop-neighborhood" className="block text-xs font-medium text-stone-700 mb-1">
+                  Neighborhood
+                </label>
+                <input
+                  id="new-shop-neighborhood"
+                  type="text"
+                  placeholder="Area (e.g. Bandra West)"
+                  value={newShopForm.neighborhood}
+                  onChange={(e) =>
+                    setNewShopForm({ ...newShopForm, neighborhood: e.target.value })
+                  }
+                  className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="new-shop-hours" className="block text-xs font-medium text-stone-700 mb-1">
+                Opening Hours
+              </label>
+              <input
+                id="new-shop-hours"
+                type="text"
+                placeholder="Hours (e.g. 9:00 AM – 8:00 PM)"
+                value={newShopForm.hours}
+                onChange={(e) => setNewShopForm({ ...newShopForm, hours: e.target.value })}
+                className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
           </div>
           <button
             type="submit"
@@ -254,10 +278,11 @@ export default function MyShop({
         <h2 className="text-sm font-bold text-stone-800">Shop Details</h2>
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-stone-500 mb-1">
+            <label htmlFor="shop-name" className="block text-xs font-medium text-stone-700 mb-1">
               Shop Name
             </label>
             <input
+              id="shop-name"
               type="text"
               required
               value={profileForm.name}
@@ -268,10 +293,11 @@ export default function MyShop({
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-xs font-medium text-stone-500 mb-1">
+              <label htmlFor="shop-category" className="block text-xs font-medium text-stone-700 mb-1">
                 Category
               </label>
               <input
+                id="shop-category"
                 type="text"
                 value={profileForm.category}
                 onChange={(e) =>
@@ -281,10 +307,11 @@ export default function MyShop({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-500 mb-1">
+              <label htmlFor="shop-neighborhood" className="block text-xs font-medium text-stone-700 mb-1">
                 Neighborhood
               </label>
               <input
+                id="shop-neighborhood"
                 type="text"
                 value={profileForm.neighborhood}
                 onChange={(e) =>
@@ -296,10 +323,11 @@ export default function MyShop({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-stone-500 mb-1">
+            <label htmlFor="shop-hours" className="block text-xs font-medium text-stone-700 mb-1">
               Opening Hours
             </label>
             <input
+              id="shop-hours"
               type="text"
               value={profileForm.hours}
               onChange={(e) => setProfileForm({ ...profileForm, hours: e.target.value })}
@@ -346,41 +374,60 @@ export default function MyShop({
               </span>
               <button
                 type="button"
+                aria-label="Close item form"
                 onClick={() => {
                   setShowAddItem(false)
                   setEditingItemId(null)
                 }}
-                className="text-stone-400 hover:text-stone-600 p-1"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-500 hover:text-stone-700"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-2">
+                <label htmlFor="item-name" className="block text-xs font-medium text-stone-700 mb-1">
+                  Item Name
+                </label>
+                <input
+                  id="item-name"
+                  type="text"
+                  required
+                  placeholder="Item name"
+                  value={itemForm.name}
+                  onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="item-price" className="block text-xs font-medium text-stone-700 mb-1">
+                  Price (₹)
+                </label>
+                <input
+                  id="item-price"
+                  type="number"
+                  required
+                  min="0"
+                  placeholder="₹ Price"
+                  value={itemForm.price}
+                  onChange={(e) => setItemForm({ ...itemForm, price: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="item-description" className="block text-xs font-medium text-stone-700 mb-1">
+                Short Description
+              </label>
               <input
+                id="item-description"
                 type="text"
-                required
-                placeholder="Item name"
-                value={itemForm.name}
-                onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
-                className="col-span-2 min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <input
-                type="number"
-                required
-                min="0"
-                placeholder="₹ Price"
-                value={itemForm.price}
-                onChange={(e) => setItemForm({ ...itemForm, price: e.target.value })}
-                className="min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="Short 1-line description"
+                value={itemForm.description}
+                onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })}
+                className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
-            <input
-              type="text"
-              placeholder="Short 1-line description"
-              value={itemForm.description}
-              onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })}
-              className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
             <button
               type="submit"
               disabled={savingItem}

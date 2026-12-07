@@ -83,9 +83,11 @@ export default function ResultsDashboard({ vendor, token, onUseIdea, showToast }
       </div>
 
       {/* 2-Pill Sub-Tab Switcher */}
-      <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl">
+      <div role="tablist" aria-label="Results view" className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl">
         <button
           type="button"
+          role="tab"
+          aria-selected={viewMode === 'analytics'}
           onClick={() => setViewMode('analytics')}
           className={`flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
             viewMode === 'analytics'
@@ -93,11 +95,13 @@ export default function ResultsDashboard({ vendor, token, onUseIdea, showToast }
               : 'text-stone-600 hover:text-stone-900'
           }`}
         >
-          <BarChart3 className="w-4 h-4" />
+          <BarChart3 className="w-4 h-4" aria-hidden="true" />
           Performance Analytics
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={viewMode === 'segments'}
           onClick={() => setViewMode('segments')}
           className={`flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
             viewMode === 'segments'
@@ -105,7 +109,7 @@ export default function ResultsDashboard({ vendor, token, onUseIdea, showToast }
               : 'text-stone-600 hover:text-stone-900'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-4 h-4" aria-hidden="true" />
           Customer Segments
         </button>
       </div>
@@ -176,7 +180,7 @@ export default function ResultsDashboard({ vendor, token, onUseIdea, showToast }
               src={`/api/vendors/${vendor.id}/analytics-chart.png?v=${vendor.campaigns?.length || 0}${
                 token ? `&token=${encodeURIComponent(token)}` : ''
               }`}
-              alt={`${vendor.name} channel analytics chart`}
+              alt={`Bar chart comparing Views, Clicks, and Deals Used across marketing channels for ${vendor.name}`}
               className="w-full h-auto rounded-xl border border-stone-100 bg-stone-50"
             />
           </div>

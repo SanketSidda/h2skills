@@ -109,13 +109,14 @@ export default function WeekPlan({ vendor, token, onVendorUpdated, showToast }) 
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Select slow days" className="flex flex-wrap gap-1.5">
           {DAYS.map((day) => {
             const active = selectedDays.includes(day)
             return (
               <button
                 key={day}
                 type="button"
+                aria-pressed={active}
                 onClick={() => toggleDay(day)}
                 className={`min-h-[44px] min-w-[46px] px-3 rounded-xl text-xs font-semibold border transition ${
                   active
@@ -222,14 +223,16 @@ export default function WeekPlan({ vendor, token, onVendorUpdated, showToast }) 
               <div className="flex items-center gap-2 pt-2 border-t border-stone-100">
                 <button
                   type="button"
+                  aria-label={`Copy ${post.day} ${post.channel} post`}
                   onClick={() => handleCopy(post)}
                   className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
                 >
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   Copy
                 </button>
                 <button
                   type="button"
+                  aria-pressed={Boolean(post.posted)}
                   disabled={busyPostId === post.id}
                   onClick={() => handleTogglePosted(post)}
                   className={`min-h-[44px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition ${
@@ -238,17 +241,17 @@ export default function WeekPlan({ vendor, token, onVendorUpdated, showToast }) 
                       : 'border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800'
                   }`}
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   {post.posted ? 'Posted ✓' : 'Mark Posted'}
                 </button>
                 <button
                   type="button"
-                  aria-label="Remove post"
+                  aria-label={`Remove ${post.day} ${post.channel} post`}
                   disabled={busyPostId === post.id}
                   onClick={() => handleRemovePost(post.id)}
                   className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-400 hover:text-red-600 hover:border-red-200 transition"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

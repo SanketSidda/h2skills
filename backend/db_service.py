@@ -1,12 +1,12 @@
-"""Database service supporting Firebase Firestore with automatic local JSON fallback.
+"""Database service supporting Supabase (PostgreSQL), Firebase Firestore, and local JSON fallback.
 
 Collections / Tables:
 - users: registered vendor accounts (id, name, email, password_hash, vendor_id, created_at)
 - vendors: shop profile (id, name, owner, category, neighborhood, hours, primary_goal, preferred_channels, is_demo, created_at)
 - products: linked by vendor_id (id, vendor_id, name, price, description)
 - week_plan: scheduled & saved promo posts linked by vendor_id (id, vendor_id, day, channel, headline, caption, best_time, posted)
-- analytics: channel & campaign metrics linked by vendor_id (id, vendor_id, title, channel, offer, status, metrics)
-- promo_history: log of every promo generated via /api/generate-promo (id, vendor_id, offer, tone, channels, posts, created_at)
+- analytics: channel & campaign metrics linked by vendor_id
+- promo_history: log of every promo generated via /api/generate-promo
 """
 
 from datetime import datetime, timezone
@@ -73,12 +73,29 @@ def _build_seeded_collections():
 
 class DatabaseService:
     def __init__(self):
+        self.supabase = None
         self.firestore_db = None
         self.storage_mode = "local-json"
         self.local_db = _build_seeded_collections()
         self._init_storage()
 
     def _init_storage(self):
+        supa_url = os.getenv("SUPABASE_URL", "").strip()
+        supa_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        if supa_url and supa_key:
+            try:
+                from supabase import create_client
+
+                self.supabase = create_client(supa_url, supa_key)
+                self.storage_mode = "supabase"
+                self._auto_seed_supabase()
+                print("[DB] Connected to Supabase PostgreSQL.")
+                return
+            except Exception as exc:
+                print(f"[DB] Supabase init failed ({exc}); checking next fallback.")
+                self.supabase = None
+                self.storage_mode = "local-json"
+
         creds_path = os.getenv("FIREBASE_CREDENTIALS_PATH", "").strip()
         if creds_path and os.path.exists(creds_path):
             try:
@@ -97,12 +114,32 @@ class DatabaseService:
                 self.firestore_db = None
                 self.storage_mode = "local-json"
         else:
-            print("[DB] FIREBASE_CREDENTIALS_PATH not set; using local JSON fallback (vendors_db.json).")
+            print("[DB] Using local JSON fallback (vendors_db.json).")
 
         self._load_or_seed_local_json()
 
+    def _auto_seed_supabase(self):
+        """Seed demo vendors, products, and analytics in Supabase if vendors is empty."""
+        res = self.supabase.table("vendors").select("id").limit(1).execute()
+        if res.data:
+            return
+        seeded = _build_seeded_collections()
+        if seeded["vendors"]:
+            self.supabase.table("vendors").upsert(list(seeded["vendors"].values())).execute()
+        if seeded["products"]:
+            self.supabase.table("products").upsert(list(seeded["products"].values())).execute()
+
+        # Group analytics rows by vendor_id for (vendor_id PK, data jsonb)
+        analytics_by_vendor = {}
+        for camp in seeded["analytics"].values():
+            analytics_by_vendor.setdefault(camp["vendor_id"], []).append(camp)
+        if analytics_by_vendor:
+            rows = [{"vendor_id": vid, "data": camps} for vid, camps in analytics_by_vendor.items()]
+            self.supabase.table("analytics").upsert(rows).execute()
+        print("[DB] Auto-seeded Supabase with chai-and-crumb and oven-and-oat.")
+
     def _auto_seed_firestore(self):
-        """Seed all 5 Firestore collections if vendors collection is empty."""
+        """Seed all Firestore collections if vendors collection is empty."""
         existing = list(self.firestore_db.collection("vendors").limit(1).stream())
         if existing:
             return
@@ -121,7 +158,6 @@ class DatabaseService:
                 if isinstance(loaded, dict) and "vendors" in loaded:
                     for col in COLLECTIONS:
                         loaded.setdefault(col, {})
-                    # Ensure seeded demo vendors keep is_demo=True
                     for demo_id in ("chai-and-crumb", "oven-and-oat"):
                         if demo_id in loaded["vendors"]:
                             loaded["vendors"][demo_id]["is_demo"] = True
@@ -143,12 +179,19 @@ class DatabaseService:
     # Low-level collection helpers
     # ------------------------------------------------------------------
     def _get_doc(self, col_name, doc_id):
+        if self.supabase is not None:
+            pk = "vendor_id" if col_name == "analytics" else "id"
+            res = self.supabase.table(col_name).select("*").eq(pk, doc_id).limit(1).execute()
+            return res.data[0] if res.data else None
         if self.firestore_db is not None:
             snap = self.firestore_db.collection(col_name).document(doc_id).get()
             return snap.to_dict() if snap.exists else None
         return self.local_db[col_name].get(doc_id)
 
     def _set_doc(self, col_name, doc_id, data):
+        if self.supabase is not None:
+            self.supabase.table(col_name).upsert(data).execute()
+            return data
         if self.firestore_db is not None:
             self.firestore_db.collection(col_name).document(doc_id).set(data)
         else:
@@ -157,6 +200,10 @@ class DatabaseService:
         return data
 
     def _delete_doc(self, col_name, doc_id):
+        if self.supabase is not None:
+            pk = "vendor_id" if col_name == "analytics" else "id"
+            self.supabase.table(col_name).delete().eq(pk, doc_id).execute()
+            return
         if self.firestore_db is not None:
             self.firestore_db.collection(col_name).document(doc_id).delete()
         else:
@@ -164,6 +211,18 @@ class DatabaseService:
             self._persist_local_json()
 
     def _query_by_vendor(self, col_name, vendor_id):
+        if self.supabase is not None:
+            if col_name == "analytics":
+                res = (
+                    self.supabase.table("analytics")
+                    .select("data")
+                    .eq("vendor_id", vendor_id)
+                    .limit(1)
+                    .execute()
+                )
+                return res.data[0].get("data", []) if res.data else []
+            res = self.supabase.table(col_name).select("*").eq("vendor_id", vendor_id).execute()
+            return res.data or []
         if self.firestore_db is not None:
             docs = (
                 self.firestore_db.collection(col_name)
@@ -177,6 +236,12 @@ class DatabaseService:
         ]
 
     def _count_collection(self, col_name):
+        if self.supabase is not None:
+            pk = "vendor_id" if col_name == "analytics" else "id"
+            res = self.supabase.table(col_name).select(pk, count="exact").execute()
+            if res.count is not None:
+                return res.count
+            return len(res.data or [])
         if self.firestore_db is not None:
             return sum(1 for _ in self.firestore_db.collection(col_name).stream())
         return len(self.local_db[col_name])
@@ -191,10 +256,13 @@ class DatabaseService:
         }
 
     def list_vendors(self, demo_only=False):
-        if self.firestore_db is not None:
+        if self.supabase is not None:
+            profiles = self.supabase.table("vendors").select("*").execute().data or []
+        elif self.firestore_db is not None:
             profiles = [d.to_dict() for d in self.firestore_db.collection("vendors").stream()]
         else:
             profiles = list(self.local_db["vendors"].values())
+
         if demo_only:
             profiles = [
                 p for p in profiles
@@ -215,6 +283,9 @@ class DatabaseService:
         clean_email = (email or "").strip().lower()
         if not clean_email:
             return None
+        if self.supabase is not None:
+            res = self.supabase.table("users").select("*").eq("email", clean_email).limit(1).execute()
+            return res.data[0] if res.data else None
         if self.firestore_db is not None:
             docs = (
                 self.firestore_db.collection("users")
@@ -250,7 +321,6 @@ class DatabaseService:
         )
         vid = vendor["id"]
 
-        # Starter analytics so the Results tab & matplotlib chart render cleanly
         starter_campaigns = [
             {
                 "id": f"camp-{uuid.uuid4().hex[:6]}",
@@ -271,8 +341,13 @@ class DatabaseService:
                 "metrics": {"views": 240, "clicks": 21, "redemptions": 6},
             },
         ]
-        for camp in starter_campaigns:
-            self._set_doc("analytics", camp["id"], camp)
+        if self.supabase is not None:
+            self.supabase.table("analytics").upsert(
+                {"vendor_id": vid, "data": starter_campaigns}
+            ).execute()
+        else:
+            for camp in starter_campaigns:
+                self._set_doc("analytics", camp["id"], camp)
 
         user_doc = {
             "id": user_id,
@@ -351,7 +426,6 @@ class DatabaseService:
                 updated_profile[key] = payload[key]
         self._set_doc("vendors", vendor_id, updated_profile)
 
-        # Sync products collection if provided
         if "products" in payload and isinstance(payload["products"], list):
             old_products = self._query_by_vendor("products", vendor_id)
             incoming_ids = set()
@@ -415,9 +489,14 @@ class DatabaseService:
     # ------------------------------------------------------------------
     def log_promo_history(self, vendor_id, offer, tone, channels, posts, ai_mode):
         hid = f"hist-{uuid.uuid4().hex[:8]}"
+        first_post = posts[0] if posts else {}
         entry = {
             "id": hid,
             "vendor_id": vendor_id,
+            "channel": first_post.get("channel") or (channels[0] if channels else "WhatsApp"),
+            "caption": first_post.get("caption") or "",
+            "best_time": first_post.get("best_time") or "3:30 PM",
+            "cta": offer,
             "offer": offer,
             "tone": tone,
             "channels": channels,

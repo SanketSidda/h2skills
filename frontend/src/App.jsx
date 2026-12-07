@@ -190,8 +190,12 @@ export default function App() {
       <div className="w-full max-w-md min-h-screen bg-stone-50 flex flex-col relative">
         {/* Subtle Toast */}
         {toast && (
-          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-semibold shadow-lg">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-semibold shadow-lg"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             {toast}
           </div>
         )}
@@ -237,7 +241,11 @@ export default function App() {
 
           {/* Demo Switcher (only shown in Demo Mode) */}
           {!user && demoMode && (
-            <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl overflow-x-auto mt-2.5">
+            <div
+              role="group"
+              aria-label="Demo vendor switcher"
+              className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl overflow-x-auto mt-2.5"
+            >
               <span className="text-xs font-medium text-stone-500 pl-2 pr-1 shrink-0">
                 Demo:
               </span>
@@ -247,8 +255,9 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedVendorId(item.id)}
-                    className={`flex-1 min-h-[36px] py-1.5 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                    className={`flex-1 min-h-[36px] py-1.5 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${
                       isSelected
                         ? 'bg-white text-stone-900 shadow-sm'
                         : 'text-stone-600 hover:text-stone-900'
@@ -324,7 +333,10 @@ export default function App() {
         </main>
 
         {/* Bottom Navigation */}
-        <nav className="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-stone-200/80 px-2 py-1.5 flex justify-around">
+        <nav
+          aria-label="Primary navigation"
+          className="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-stone-200/80 px-2 py-1.5 flex justify-around"
+        >
           {TABS.map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
@@ -332,14 +344,15 @@ export default function App() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center min-h-[48px] py-1.5 px-3 rounded-xl min-w-[68px] transition ${
+                className={`flex flex-col items-center justify-center min-h-[48px] py-1.5 px-3 rounded-xl min-w-[68px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${
                   isActive
                     ? 'text-emerald-700 bg-emerald-50 font-semibold'
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                <Icon className="w-5 h-5 mb-0.5" />
+                <Icon className="w-5 h-5 mb-0.5" aria-hidden="true" />
                 <span className="text-[11px]">{tab.label}</span>
               </button>
             )

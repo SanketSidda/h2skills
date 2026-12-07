@@ -275,13 +275,19 @@ export default function PromoFlow({
               </div>
             )}
 
-            <input
-              type="text"
-              placeholder="Or type a quick item (e.g. Cold Brew Bottle)"
-              value={customItem}
-              onChange={(e) => setCustomItem(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
+            <div className="space-y-1">
+              <label htmlFor="promo-custom-item" className="block text-xs font-medium text-stone-700">
+                Or type a quick item
+              </label>
+              <input
+                id="promo-custom-item"
+                type="text"
+                placeholder="Or type a quick item (e.g. Cold Brew Bottle)"
+                value={customItem}
+                onChange={(e) => setCustomItem(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
 
             <button
               type="button"
@@ -359,10 +365,11 @@ export default function PromoFlow({
 
           {/* Offer Input + Next */}
           <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm space-y-3">
-            <label className="block text-xs font-semibold text-stone-700">
+            <label htmlFor="promo-offer-text" className="block text-xs font-semibold text-stone-700">
               Your deal in plain words
             </label>
             <input
+              id="promo-offer-text"
               type="text"
               placeholder={`e.g. ₹149 ${activeItemName} combo from 2–5 PM`}
               value={offerText}
@@ -397,6 +404,7 @@ export default function PromoFlow({
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={tone === t}
                     onClick={() => setTone(t)}
                     className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                       tone === t
@@ -424,6 +432,7 @@ export default function PromoFlow({
                     <button
                       key={ch}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => toggleChannel(ch)}
                       className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                         selected
@@ -530,28 +539,31 @@ export default function PromoFlow({
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100">
                   <button
                     type="button"
+                    aria-label={`Copy ${post.channel || 'promo'} post`}
                     onClick={() => handleCopyPost(post)}
                     className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
                   >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     Copy
                   </button>
                   <button
                     type="button"
+                    aria-label={`Save ${post.channel || 'promo'} post to Week Plan`}
                     disabled={savingIdx === idx}
                     onClick={() => handleSaveToWeekPlan(idx)}
                     className="min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition disabled:opacity-60"
                   >
-                    <BookmarkPlus className="w-3.5 h-3.5 text-emerald-600" />
+                    <BookmarkPlus className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
                     {savingIdx === idx ? 'Saving...' : 'Save'}
                   </button>
                   <button
                     type="button"
+                    aria-label={`Make ${post.channel || 'promo'} post shorter`}
                     disabled={shorteningIdx === idx}
                     onClick={() => handleMakeShorter(idx)}
                     className="min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-semibold transition disabled:opacity-60"
                   >
-                    <Scissors className="w-3.5 h-3.5 text-stone-600" />
+                    <Scissors className="w-3.5 h-3.5 text-stone-600" aria-hidden="true" />
                     {shorteningIdx === idx ? '...' : 'Shorter'}
                   </button>
                 </div>
