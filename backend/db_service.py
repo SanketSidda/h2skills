@@ -12,11 +12,16 @@ from datetime import datetime, timezone
 import json
 import os
 import re
+import tempfile
 import uuid
 
 from seed_data import get_initial_vendors
 
-VENDORS_DB_PATH = os.path.join(os.path.dirname(__file__), "vendors_db.json")
+VENDORS_DB_PATH = (
+    os.path.join(tempfile.gettempdir(), "vendors_db.json")
+    if os.getenv("VERCEL")
+    else os.path.join(os.path.dirname(__file__), "vendors_db.json")
+)
 COLLECTIONS = ("vendors", "products", "week_plan", "analytics", "promo_history")
 
 
